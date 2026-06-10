@@ -1,0 +1,6 @@
+# PowerShell transcription logs
+*.txt
+
+# Sysinternals handle.exe (user-downloaded)
+handle.exe
+handle64.exe
