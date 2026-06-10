@@ -1,40 +1,67 @@
 # whoisusing
 
-**whoisusing** is a lightweight Windows tool that finds which processes are holding open handles to a specific file or USB drive. No external dependencies required — it uses the Windows Restart Manager API internally.
+**whoisusing** 是一个轻量级 Windows 工具，用于查找哪些进程正在占用某个文件或 U 盘。内置图形界面（WinForms），双击即用，无需外部依赖。
 
-## Usage
+## 使用方式
+
+### 图形界面（推荐）
+
+双击 `whoisusing.exe`：
+
+1. 输入文件路径或驱动器号（或点击「浏览」选择），支持拖拽文件到窗口
+2. 点击「扫描」查看占用进程
+3. 选中进程后点击「结束选中」或「结束全部」
+
+- 扫描 U 盘（如 `D:\`）时，管理员模式下会使用句柄枚举快速扫描
+- 非管理员模式则逐文件扫描（较慢但无需提权）
+
+### 命令行
 
 ```powershell
-# Check a specific file
+# 检查某个文件
 .\whoisusing.ps1 C:\path\to\file.txt
 
-# Check an entire USB drive
+# 检查整个 U 盘
 .\whoisusing.ps1 D:\
 
-# Kill the locking processes
+# 结束占用进程
 .\whoisusing.ps1 D:\ -Kill
 
-# Output as objects for further processing
+# 输出对象供管道处理
 .\whoisusing.ps1 D:\ -PassThru | Export-Csv locks.csv
 ```
 
-## How it works
+## 如何编译
 
-The script embeds C# code that calls `rstrtmgr.dll` (Windows Restart Manager API) — the same API Windows uses when it tells you "this file is in use." When you specify a drive, it scans all files on the drive.
+```powershell
+.\build.ps1
+```
 
-## Requirements
+或手动：
 
-- Windows 7 / Windows Server 2008 R2 or later
-- PowerShell 5.1 or later (or PowerShell 7+)
-- **Administrator privileges** are recommended for detecting processes from other users/system accounts
+```powershell
+csc.exe /target:winexe /out:whoisusing.exe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Core.dll whoisusing.cs
+```
 
-## Installation
+## 工作原理
+
+- **单文件扫描**：调用 Windows Restart Manager API（`rstrtmgr.dll`），和系统弹出「文件正在使用」时底层用的是同一 API
+- **驱动器扫描**（管理员模式）：使用 `NtQuerySystemInformation` 枚举系统句柄表，快速找出所有文件句柄
+- **驱动器扫描**（非管理员）：逐文件调用 Restart Manager API
+
+## 系统要求
+
+- Windows 7 / Windows Server 2008 R2 或更高
+- .NET Framework 4.5+
+- **管理员权限** 推荐（可检测其他用户/系统进程的占用）
+
+## 安装
 
 ```powershell
 git clone https://github.com/SZyooo/whoisusing.git
 cd whoisusing
-Set-ExecutionPolicy -Scope Process RemoteSigned  # if needed
-.\whoisusing.ps1 D:\
+.\build.ps1
+.\whoisusing.exe
 ```
 
 ## License
